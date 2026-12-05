@@ -1,0 +1,9 @@
+Delta Tape
+
+Run python3 -m http.server 8000 and open http://127.0.0.1:8000/.
+Run node --test to check the workbench.
+
+Load a tape, set the step size and send a bit at each source clock.
+On a sealed tape, the look-ahead control reads one sample at clock 8
+before sending it. Save a shift and reopen it to continue. Play or
+export the reconstructed waveform and examine the bit ledger.
