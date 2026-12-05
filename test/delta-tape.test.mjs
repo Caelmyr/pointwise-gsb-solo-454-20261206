@@ -104,19 +104,19 @@ test('evidence | a mere change record cannot be used as original audio',()=>{
 });
 
 test('session | reopening before the first new step restores the real level and clock',()=>{
-  const a=pass(B,1,20,4,true,9);assert.deepEqual(restore(save(a)),a);
-  assert.equal(send(change(restore(save(a)),4)).level,5);
+  const a=pass(B,1,20,4,true,9);assert.deepEqual(restore(save(a),mount(B)),a);
+  assert.equal(send(change(restore(save(a),mount(B)),4)).level,5);
 });
 test('session | reopening a look without a send retains the branch and next clock',()=>{
-  const a=look(pass(A,1,20,4,false,8));const back=restore(save(a));assert.equal(back.clock,8);assert.equal(visible(back)[8],0);assert.throws(()=>look(back));
+  const a=look(pass(A,1,20,4,false,8));const back=restore(save(a),mount(A));assert.equal(back.clock,8);assert.equal(visible(back)[8],0);assert.throws(()=>look(back));
 });
 test('session | a forged look-ahead value cannot be replayed',()=>{
   const saved=JSON.parse(save(look(pass(B,1,20,4,false,8))));saved.events.at(-1).observed=0;
-  assert.throws(()=>restore(JSON.stringify(saved)),/differs/);
+  assert.throws(()=>restore(JSON.stringify(saved),mount(B)),/differs/);
 });
 test('session | an inserted duplicate bit cannot stand in for the next clock',()=>{
-  const saved=JSON.parse(save(send(mount(A))));saved.events.push(saved.events[0]);assert.throws(()=>restore(JSON.stringify(saved)),/differs/);
+  const saved=JSON.parse(save(send(mount(A))));saved.events.push(saved.events[0]);assert.throws(()=>restore(JSON.stringify(saved),mount(A)),/differs/);
 });
 test('session | saved live bits keep the original staircase after reopen',()=>{
-  const original=pass(A,1,8,4,true);assert.deepEqual(receive(restore(save(original)).events),receive(original.events));
+  const original=pass(A,1,8,4,true);assert.deepEqual(receive(restore(save(original),mount(A)).events),receive(original.events));
 });

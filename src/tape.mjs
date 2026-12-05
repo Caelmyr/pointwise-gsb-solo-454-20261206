@@ -10,3 +10,31 @@ export function tape(name){
   if(!Object.hasOwn(originals,name))throw new RangeError('Choose a registered tape.');
   const {sealed,samples}=originals[name];return {sealed,samples:[...samples]};
 }
+
+// Sealed sleeve registry. The operator bench only ever sees an opaque serial;
+// the mapping to a named tape stays inside the sealed envelope. A page reload
+// remints the serials so a serial can never become a stable tape label.
+const sleeveNames=names.filter(name=>originals[name].sealed);
+let registry=new Map();
+let minted=0;
+function mint(rng){
+  do{
+    const digits=Array.from({length:6},()=>Math.floor(rng()*10)).join('');
+    const serial=`SLV-${digits}`;
+    if(!registry.has(serial)){
+      const name=sleeveNames[minted%sleeveNames.length];
+      minted+=1;registry.set(serial,name);return {serial,name};
+    }
+  }while(true);
+}
+export function mountSleeve(rng=Math.random){
+  if(typeof rng!=='function')throw new RangeError('The sleeve registry needs an original random source.');
+  return mint(rng);
+}
+export function resolveSleeve(serial){
+  const name=registry.get(serial);
+  if(!name)throw new RangeError('Open the shift against an original sealed sleeve currently mounted on the bench.');
+  return name;
+}
+export function sleeveTape(serial){return tape(resolveSleeve(serial));}
+export function _resetSleevesForAudit(){registry=new Map();minted=0;}

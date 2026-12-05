@@ -15,6 +15,7 @@ export function receive(events){
   }
   return track;
 }
+export const limits={quiet:14,ramp:5,bias:12,tail:4};
 export function measure(track,source){
   const errors=track.map(({clock,level})=>level-source[clock]);
   const maximum=values=>values.length?Math.max(...values.map(Math.abs)):null;
@@ -22,4 +23,13 @@ export function measure(track,source){
   return {quiet:errors.length>=8?errors.slice(0,8).reduce((sum,error)=>sum+Math.abs(error),0):null,
     ramp:errors.length>=17?maximum(errors.slice(9,17)):null,
     bias:maximum(three),tail:errors.length===20?maximum(errors.slice(17,20)):null};
+}
+export function verdict(summary){
+  const entries=Object.keys(limits).map(name=>({name,value:summary[name],limit:limits[name]}));
+  const pending=entries.some(entry=>entry.value===null);
+  return {
+    pending,
+    pass:!pending&&entries.every(entry=>entry.value<=entry.limit),
+    entries,
+  };
 }

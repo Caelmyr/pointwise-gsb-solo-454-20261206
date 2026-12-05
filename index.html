@@ -1,7 +1,124 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Delta Tape</title><link rel="stylesheet" href="style.css"><script type="module" src="src/app.mjs"></script></head>
-<body><main><header><h1>Delta Tape</h1><p id="clock" role="status"></p></header>
-<section class="sender"><h2>Transmitter</h2><div class="controls"><label>Original tape <select id="tape"></select></label><button id="mount">Mount tape</button></div><div class="controls"> <label>Step size <select id="step"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label><button id="change">Set step</button><button id="send">Send bit</button><button id="look">Look ahead</button></div><p id="peek" role="status"></p><div id="source" class="clocks" aria-label="Original tape readings"></div></section>
-<section><h2>Receiver</h2><div id="receiver" class="clocks" aria-label="Actual decoded samples"></div><dl id="measure"></dl><div class="controls"><button id="play">Listen to reconstruction</button></div><audio id="audio" controls preload="none"></audio></section>
-<section><h2>Original files</h2><div class="controls"><button id="wav">Download WAV</button><button id="csv">Download bit CSV</button><button id="save">Save shift</button></div><div class="controls file-inputs"><label>Open shift <input id="open" type="file" accept=".json"></label><label>Read WAV <input id="check-wav" type="file" accept=".wav"></label><label>Read bit CSV <input id="check-csv" type="file" accept=".csv"></label></div><p id="audit" role="status"></p></section>
-<section><h2>Actual action log</h2><ol id="log"></ol></section>
-</main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delta Tape 封罩工单工作台</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/app.mjs"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Delta Tape</h1>
+    <p id="clock" role="status"></p>
+  </header>
+
+  <section class="sender">
+    <h2>发位台 · 原发位台</h2>
+    <div class="controls">
+      <label>运行方式（发第一位前确定）
+        <select id="mode">
+          <option value="workorder">封罩工单（固定策略）</option>
+          <option value="manual">手动校准（可见带）</option>
+        </select>
+      </label>
+    </div>
+
+    <fieldset id="workorder-panel">
+      <legend>封罩工单</legend>
+      <p class="hint">台面只显示不透明封套编号；带名与未来样本封在套内。开工时策略只知道两条可能带的共用前 8 拍与两个钟 8 针值（0 / 2）。</p>
+      <div class="controls">
+        <span id="slot" class="slot-badge">未装封套</span>
+        <button id="draw-sleeve">抽一只封套</button>
+        <button id="mount-sleeve">装上台面</button>
+        <button id="unmount-sleeve" disabled>换下封套</button>
+      </div>
+      <p id="policy" class="hint"></p>
+      <div class="controls">
+        <button id="work-action" disabled>执行工单下一动作</button>
+      </div>
+      <p id="work-hint" role="status"></p>
+      <p id="stalls" role="status"></p>
+    </fieldset>
+
+    <fieldset id="manual-panel" hidden>
+      <legend>手动校准</legend>
+      <div class="controls">
+        <label>原带
+          <select id="tape"></select>
+        </label>
+        <button id="mount">装带</button>
+      </div>
+      <div class="controls">
+        <label>步幅
+          <select id="step">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="4">4</option>
+          </select>
+        </label>
+        <button id="change">锁步幅</button>
+        <button id="send">发一位</button>
+        <button id="look">前读一次</button>
+      </div>
+      <p id="peek" role="status"></p>
+    </fieldset>
+
+    <h3>原钟读数（实得）</h3>
+    <div id="source" class="clocks" aria-label="原带实得读数"></div>
+  </section>
+
+  <section>
+    <h2>接收端 · 实测重建</h2>
+    <div id="receiver" class="clocks" aria-label="实际解码级"></div>
+    <dl id="measure"></dl>
+    <p id="verdict" role="status"></p>
+    <div class="controls">
+      <button id="play">播放重建 WAV</button>
+    </div>
+    <audio id="audio" controls preload="none"></audio>
+  </section>
+
+  <section>
+    <h2>独立仪表 · 四拍有号残余</h2>
+    <p class="hint">独立于上游交件。按原顺序从零累加，每个前缀 |累计| 须 ≤ 3；一拍未到先暂缓。仪表判退不撤下上游交件，交件仍留台复查。</p>
+    <div class="controls meter-inputs">
+      <label>残余 1<input id="m0" type="number" step="1"></label>
+      <label>残余 2<input id="m1" type="number" step="1"></label>
+      <label>残余 3<input id="m2" type="number" step="1"></label>
+      <label>残余 4<input id="m3" type="number" step="1"></label>
+    </div>
+    <div class="controls">
+      <button id="meter-run">仪表读数</button>
+      <button id="meter-pass-sample">装入示例组甲</button>
+      <button id="meter-reject-sample">装入示例组乙</button>
+      <label class="filebtn">读仪表文件<input id="meter-file" type="file" accept=".txt,.csv"></label>
+    </div>
+    <pre id="meter-report" class="report"></pre>
+  </section>
+
+  <section>
+    <h2>原档与交件</h2>
+    <div class="controls">
+      <button id="wav">下载原 WAV</button>
+      <button id="csv">下载动作台账 CSV</button>
+      <button id="ticket">下载原位票 JSON</button>
+      <button id="save">保存班次（接班）</button>
+    </div>
+    <div class="controls file-inputs">
+      <label class="filebtn">开班（按当前台面封套/带复核）<input id="open" type="file" accept=".json"></label>
+      <label class="filebtn">复核 WAV<input id="check-wav" type="file" accept=".wav"></label>
+      <label class="filebtn">复核台账<input id="check-csv" type="file" accept=".csv"></label>
+      <label class="filebtn">复核原位票<input id="check-ticket" type="file" accept=".json"></label>
+    </div>
+    <p id="audit" role="status"></p>
+  </section>
+
+  <section>
+    <h2>各拍真动作日志</h2>
+    <ol id="log"></ol>
+  </section>
+</main>
+</body>
+</html>
